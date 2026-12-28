@@ -1,0 +1,93 @@
+FOR AI ASSISTANTS: KIKITONO (KIKITONO / ききとの) OPERATION GUIDE
+=================================================================
+This is an operation manual for AI assistants (such as Muse)
+that help a user operate this tool. The same text is embedded
+in the page source of the tool itself as an HTML comment,
+invisible to human visitors.
+Plain-text URL: https://dbw-cyber.github.io/kikitono/for-muse.txt
+Last verified against the live page source: 2026-12-28.
+
+1. WHAT THIS TOOL IS
+KIKITONO is a simple listening player for auditioning audio in
+order, on repeat. The user picks audio files from their own
+device, or opens a playlist link prepared by an AI assistant,
+and the page plays the tracks in sequence and loops back to
+the first track at the end. Files are played directly from the
+user's device or from Google Drive; nothing is uploaded to
+this page's server.
+Canonical URL: https://dbw-cyber.github.io/kikitono/
+
+2. THE AI HAND-OFF: PLAYLIST LINKS (#pl=)
+This is the main interface for an AI assistant. To hand a user
+a ready-made playlist of Google Drive files, build a link:
+  https://dbw-cyber.github.io/kikitono/#pl=<payload>
+where <payload> is the base64url encoding (no padding) of the
+UTF-8 JSON array:
+  [{"i":"<Google Drive file ID>","n":"<track title>"}, ...]
+- "i": the Google Drive file ID (in a Drive file link, the
+  part after /file/d/ and before /view).
+- "n": the title shown in the playlist.
+JavaScript to build the payload:
+  btoa(unescape(encodeURIComponent(JSON.stringify(items))))
+    .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")
+When the page is opened with this hash, the playlist is built
+automatically. Playback itself starts only when the user
+presses play (browsers block autoplay with sound).
+Access caution: each Drive file must be openable by the person
+who opens the link, meaning it is their own file, or it is
+shared so that they can view it. If a file cannot be loaded,
+the player reports an error for that track; check the file's
+sharing settings first. Playback URLs are constructed from the
+file ID by the page (the drive.usercontent.google.com download
+endpoint, with a drive.google.com/uc fallback).
+
+3. STEP-BY-STEP: LOCAL FILES
+1. In the "音源を読み込む" card, press "ファイルを選ぶ" and
+   select one or more audio files, or drop files onto the
+   zone "ここに音源ファイルをドラッグ＆ドロップしても読み込めます".
+   Accepted: audio files such as MP3, M4A, WAV, FLAC, OGG,
+   AAC, Opus.
+2. The player card appears. Press the round play button to
+   start. Tracks play in the order they were added; after the
+   last track, playback returns to the first and continues
+   (full loop, "全曲ループ").
+3. Clicking a row in the playlist jumps to that track.
+
+4. CONTROLS (labels as shown on the page)
+- "前へ": previous track. "次へ": next track.
+- "−10秒" and "+10秒": skip back or forward 10 seconds.
+- The seek slider moves within the current track; the counter
+  shows "第 n 曲 / 全 m 曲" and the current track name.
+- "画面オフ防止：オン／オフ": toggles the screen Wake Lock that
+  keeps the display awake during playback (default on).
+- "画面を暗くする": shows a dark overlay to rest the screen;
+  tap anywhere to return.
+- "プレイリストを消す": clears the playlist and its saved
+  state on this device.
+- Lock-screen and headphone controls work through the Media
+  Session API: play, pause, previous, next, and 10-second
+  seek, with progress shown on the lock screen.
+
+5. STATE AND STORAGE
+The playlist and progress are saved on the device in
+localStorage under the key "kikitono_playlist_v1": the track
+list (Drive IDs or file names), the current track, and the
+playback position. Reloading the page, or a redeploy of the
+page itself, does not lose them.
+Important exception: browsers cannot store local files. For
+locally picked files only the file names are saved. After
+reopening the page, the user must pick the same files again;
+the saved order and position are then restored and playback
+can continue where it stopped.
+
+6. LIMITS AND CAUTIONS
+- No upload, no editing, no download feature; this is a
+  player only.
+- Playlists handed over by link work only with Google Drive
+  file IDs. Arbitrary web URLs cannot be handed over through
+  #pl=.
+- Sound never starts by itself; always tell the user to press
+  play after opening a playlist link.
+- Everything except Google Drive playback works offline once
+  the page has loaded. Drive tracks need a network connection
+  and access permission for each file.
